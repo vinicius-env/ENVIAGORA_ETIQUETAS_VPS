@@ -1,0 +1,54 @@
+services:
+  app:
+    build: .
+    container_name: enviagora-etiquetas-app
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - app_data:/data
+    restart: unless-stopped
+
+  worker:
+    build: .
+    container_name: enviagora-etiquetas-worker
+    command: dramatiq app.jobs -p 4 -t 8
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - app_data:/data
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    container_name: enviagora-etiquetas-db
+    environment:
+      POSTGRES_DB: etiquetas
+      POSTGRES_USER: etiquetas
+      POSTGRES_PASSWORD: etiquetas
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: enviagora-etiquetas-redis
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: enviagora-etiquetas-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  app_data:

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="stylesheet" href="/static/css/styles.css"/>
+  <title>Administração | Enviagora Etiquetas</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Administração</h1>
+      <div class="muted">Gerencie usuários e chaves da API</div>
+    </div>
+    <nav class="top-actions">
+      <a class="ghost-btn" href="/dashboard">Voltar</a>
+      <a class="ghost-btn" href="/auth/logout">Sair</a>
+    </nav>
+  </header>
+
+  <main class="container grid-2">
+    <section class="card">
+      <h2>Criar usuário</h2>
+      <form id="createUserForm" class="stack">
+        <input name="username" placeholder="Usuário" required />
+        <input name="full_name" placeholder="Nome completo" />
+        <input type="password" name="password" placeholder="Senha" required />
+        <select name="role">
+          <option value="operator">operator</option>
+          <option value="admin">admin</option>
+        </select>
+        <button type="submit">Criar usuário</button>
+      </form>
+      <div id="userResult"></div>
+    </section>
+
+    <section class="card">
+      <h2>Criar API key</h2>
+      <form id="createApiKeyForm" class="stack">
+        <input name="name" placeholder="Nome da chave" required />
+        <button type="submit">Gerar chave</button>
+      </form>
+      <div id="apiKeyResult"></div>
+    </section>
+
+    <section class="card">
+      <h2>Usuários</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Usuário</th><th>Nome</th><th>Role</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for item in users %}
+          <tr><td>{{ item.id }}</td><td>{{ item.username }}</td><td>{{ item.full_name or '-' }}</td><td>{{ item.role.value }}</td><td>{{ 'ativo' if item.is_active else 'inativo' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>API keys</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Nome</th><th>Criada em</th><th>Último uso</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for item in api_keys %}
+          <tr><td>{{ item.id }}</td><td>{{ item.name }}</td><td>{{ item.created_at }}</td><td>{{ item.last_used_at or '-' }}</td><td>{{ 'ativa' if item.is_active else 'inativa' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+<script>
+function jsonHeader() {
+  return { 'Content-Type': 'application/json' };
+}
+
+document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const payload = Object.fromEntries(new FormData(form).entries());
+  const res = await fetch('/admin/panel', { method: 'POST', headers: jsonHeader(), body: JSON.stringify(payload), credentials: 'include' });
+  const data = await res.json();
+  document.getElementById('userResult').innerHTML = res.ok ? `<div class="alert success">Usuário ${data.username} criado.</div>` : `<div class="alert error">${data.detail}</div>`;
+  if (res.ok) setTimeout(() => window.location.reload(), 700);
+});
+
+document.getElementById('createApiKeyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const name = formData.get('name');
+  const res = await fetch(`/admin/api-keys?name=${encodeURIComponent(name)}`, { method: 'POST', credentials: 'include' });
+  const data = await res.json();
+  document.getElementById('apiKeyResult').innerHTML = res.ok ? `<div class="alert success">Chave gerada: <code>${data.api_key}</code></div>` : `<div class="alert error">${data.detail}</div>`;
+  if (res.ok) setTimeout(() => window.location.reload(), 1200);
+});
+</script>
+</body>
+</html>

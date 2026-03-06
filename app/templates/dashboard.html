@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="stylesheet" href="/static/css/styles.css"/>
+  <title>Dashboard | Enviagora Etiquetas</title>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Dashboard</h1>
+      <div class="muted">Olá, {{ user.full_name or user.username }} — perfil {{ user.role.value }}</div>
+    </div>
+    <nav class="top-actions">
+      {% if user.role.value == 'admin' %}<a class="ghost-btn" href="/admin/panel">Administração</a>{% endif %}
+      <a class="ghost-btn" href="/metrics" target="_blank">Métricas</a>
+      <a class="ghost-btn" href="/auth/logout">Sair</a>
+    </nav>
+  </header>
+
+  <main class="container grid-2">
+    <section class="card">
+      <h2>Novo lote</h2>
+      <p class="muted">Envie múltiplos PDFs. O processamento vai para fila assíncrona.</p>
+      <form id="uploadForm" class="stack">
+        <input type="text" name="batch_name" placeholder="Nome do lote (opcional)" />
+        <input type="file" name="files" accept="application/pdf" multiple required />
+        <button type="submit">Enviar para fila</button>
+      </form>
+      <div id="uploadResult"></div>
+      <div class="callout">
+        <strong>Performance:</strong> arquitetura preparada com fila e workers paralelos para alto volume.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>API pública</h2>
+      <p class="muted">Para integrações com sistemas externos:</p>
+      <pre>POST /api/v1/jobs
+Header: X-API-Key: sua_chave</pre>
+      <p class="muted">Retorna o ID do job para consulta posterior.</p>
+    </section>
+
+    <section class="card full-width">
+      <h2>Histórico de uploads</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Job</th>
+            <th>Lote</th>
+            <th>Status</th>
+            <th>Arquivos</th>
+            <th>Processados</th>
+            <th>Sucesso</th>
+            <th>Falha</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="jobsBody">
+          {% for job in jobs %}
+          <tr>
+            <td>{{ job.id }}</td>
+            <td>{{ job.original_batch_name or '-' }}</td>
+            <td><span class="badge {{ job.status.value }}">{{ job.status.value }}</span></td>
+            <td>{{ job.total_files }}</td>
+            <td>{{ job.processed_files }}</td>
+            <td>{{ job.success_files }}</td>
+            <td>{{ job.failed_files }}</td>
+            <td>
+              <a href="/jobs/{{ job.id }}" target="_blank">JSON</a>
+              <a href="/jobs/{{ job.id }}/export">XLSX</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+<script>
+async function uploadBatch(event) {
+  event.preventDefault();
+  const form = document.getElementById('uploadForm');
+  const result = document.getElementById('uploadResult');
+  const data = new FormData(form);
+  result.innerHTML = '<div class="alert">Enviando...</div>';
+  const response = await fetch('/jobs', { method: 'POST', body: data, credentials: 'include' });
+  const text = await response.text();
+  let payload = {};
+  try { payload = JSON.parse(text); } catch { payload = { detail: text }; }
+  if (!response.ok) {
+    result.innerHTML = `<div class="alert error">${payload.detail || 'Erro no upload'}</div>`;
+    return;
+  }
+  result.innerHTML = `<div class="alert success">Lote criado com sucesso. Job: ${payload.id}</div>`;
+  setTimeout(() => window.location.reload(), 800);
+}
+document.getElementById('uploadForm').addEventListener('submit', uploadBatch);
+</script>
+</body>
+</html>

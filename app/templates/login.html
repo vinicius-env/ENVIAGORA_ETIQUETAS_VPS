@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="stylesheet" href="/static/css/styles.css"/>
+  <title>Login | Enviagora Etiquetas</title>
+</head>
+<body class="login-body">
+  <div class="login-card">
+    <h1>Enviagora Etiquetas</h1>
+    <p>Login seguro para processamento em lote, histórico, API e monitoramento.</p>
+    {% if error %}<div class="alert error">Usuário ou senha inválidos.</div>{% endif %}
+    <form method="post" action="/auth/login" class="stack">
+      <input name="username" placeholder="Usuário" required />
+      <input name="password" type="password" placeholder="Senha" required />
+      <button type="submit">Entrar</button>
+    </form>
+    <div class="muted">Usuário inicial: admin / Senha inicial: admin123</div>
+  </div>
+</body>
+</html>
